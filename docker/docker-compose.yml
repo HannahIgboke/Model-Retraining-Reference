@@ -92,14 +92,12 @@ services:
       dockerfile: Dockerfile.mlflow
     image: mlflow-custom:latest
     command: >
-      bash -c "
       mlflow server
       --host 0.0.0.0
       --port 5000
       --backend-store-uri postgresql://postgres:postgres@postgres:5432/mlflow_db
       --default-artifact-root s3://mlflow-artifacts/
       --artifacts-destination s3://mlflow-artifacts/
-      "
     environment:
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       AWS_ACCESS_KEY_ID: minioadmin
@@ -120,11 +118,9 @@ services:
     image: prefecthq/prefect:3.7.4-python3.11
     command: >
       bash -c "
-      prefect server start --host 0.0.0.0 &
-      sleep 3 &&
       prefect config set PREFECT_API_URL=http://localhost:4200/api &&
       prefect work-pool create kubernetes-pool --type docker --set-default 2>/dev/null || true &&
-      wait
+      prefect server start --host 0.0.0.0
       "
     environment:
       PREFECT_UI_URL: http://localhost:4200
