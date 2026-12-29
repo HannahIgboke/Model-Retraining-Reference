@@ -33,6 +33,5 @@
         "github.vscode-github-actions"
       ]
     }
-  },
-  "postCreateCommand": "cd docker && docker compose pull && docker compose build && docker compose up -d"
+  }
 }
