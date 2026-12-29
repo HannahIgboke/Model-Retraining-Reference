@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+*.egg
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker
+docker-compose.yml.bak
+
+# Generated artifacts
+*.json
+!model-config.yml
+!config.yml
+
+# Environment
+.env
+*.env.local
+
+# Logs
+*.log

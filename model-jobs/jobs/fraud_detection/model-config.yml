@@ -1,0 +1,115 @@
+# BekeKudiPay Fraud Detection Model Configuration
+# ================================================
+# This is the single source of truth for the fraud detection model's lifecycle.
+# It declares how the model is trained, served, and retrained.
+
+model_name: fraud_detection
+team: fraud-analytics
+version: 1
+
+# ============================================================
+# DATA SOURCE
+# ============================================================
+# The data is stored as parquet files in S3, partitioned by week.
+# The data ingestion pipeline (Airflow) is responsible for keeping
+# this store up to date. The retrain pipeline reads from here only.
+data:
+  dataset_prefix: "transactions"
+  dataset_bucket: "fraud-dataset"
+  label_column: is_fraud
+  partition_column: week_of_year
+  feature_columns:
+    - amount
+    - merchant_category
+    - customer_age
+    - customer_tenure_days
+    - transaction_hour
+    - is_weekend
+    - city
+    - distance_from_home
+    - previous_fraud_alerts
+    - account_verified
+
+# ============================================================
+# MODEL CONFIGURATION
+# ============================================================
+model:
+  primary:
+    algorithm: "xgboost"
+    params:
+      n_estimators: 200
+      max_depth: 6
+      learning_rate: 0.1
+      subsample: 0.8
+      colsample_bytree: 0.8
+      scale_pos_weight: 3.0            # Adjust for class imbalance
+      eval_metric: "aucpr"
+      early_stopping_rounds: 20
+      random_state: 42
+
+  baseline:
+    algorithm: "logistic_regression"
+    params:
+      C: 1.0
+      class_weight: "balanced"
+      max_iter: 1000
+      random_state: 42
+
+  evaluation:
+    primary_metric: "average_precision"
+    comparison_metric: "roc_auc"
+    validation_split: 0.2
+
+# ============================================================
+# SERVING CONTRACT
+# ============================================================
+serving:
+  candidate_alias: candidate
+  champion_alias: champion
+  route_slug: fraud-detection
+  input_columns:
+    - amount
+    - merchant_category
+    - customer_age
+    - customer_tenure_days
+    - transaction_hour
+    - is_weekend
+    - city
+    - distance_from_home
+    - previous_fraud_alerts
+    - account_verified
+  output_columns:
+    - fraud_probability
+    - prediction
+  smoke_request:
+    instances:
+      - [25000.0, "retail", 32, 180, 14, false, "Lagos", 3.5, 0, true]
+
+# ============================================================
+# RETRAINING CONFIGURATION
+# ============================================================
+retraining:
+  # --- Claim ---
+  # Setting enabled: true is the CLAIM that this model should be
+  # retrained on a schedule. The CI checks (CI-08) will PROVE that
+  # the retraining code actually exists and works before this claim
+  # is accepted.
+  enabled: true
+  schedule: "0 6 * * 1"                  # Every Monday at 06:00 UTC
+  timezone: "Africa/Lagos"
+
+  # --- Data Policy ---
+  backfill_start_date: "2026-07-01"      # Start of the 6-month dataset
+  min_new_weeks: 1                        # Only retrain if at least 1 new week of data
+  require_complete_weeks: true           # Dont train on partial weeks
+
+  # --- Performance Gates ---
+  min_avg_precision: 0.30                # Candidate must exceed this average precision
+  min_roc_auc: 0.75                      # Candidate must exceed this ROC AUC
+  max_degradation_vs_champion_pct: 5.0   # Max % worse than current champion
+
+  # --- Notification ---
+  notify_on:
+    success: true
+    skip: true
+    failure: true

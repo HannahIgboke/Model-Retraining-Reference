@@ -1,0 +1,81 @@
+name: Post-Merge Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/**'
+
+jobs:
+  submit-to-prefect:
+    name: Submit Job to Prefect
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pyyaml
+      - name: Detect changed job folders
+        id: changed
+        run: |
+          CHANGED=$(git diff --name-only HEAD~1 | grep '^jobs/' | cut -d/ -f1-2 | sort -u | tr '\n' ' ')
+          echo "folders=$CHANGED" >> $GITHUB_OUTPUT
+      - name: Submit jobs to Prefect
+        run: |
+          for folder in ${{ steps.changed.outputs.folders }}; do
+            echo "Submitting $folder"
+            python ci-cd-checks/scripts/submit-model-job.py \
+              --job-path "$folder" \
+              --source-repo "${{ github.server_url }}/${{ github.repository }}" \
+              --commit "${{ github.sha }}"
+          done
+
+  monitor-prefect:
+    name: Monitor Prefect Job
+    needs: submit-to-prefect
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Monitor flow runs
+        run: python ci-cd-checks/scripts/monitor-model-job.py --flow-runs-file "flow-run-*.json"
+
+  register-retrain-schedule:
+    name: Register Retrain Schedule
+    needs: submit-to-prefect
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install pyyaml
+      - name: Detect changed job folders
+        id: changed
+        run: |
+          CHANGED=$(git diff --name-only HEAD~1 | grep '^jobs/' | cut -d/ -f1-2 | sort -u | tr '\n' ' ')
+          echo "folders=$CHANGED" >> $GITHUB_OUTPUT
+      - name: Register retrain schedules
+        run: |
+          for folder in ${{ steps.changed.outputs.folders }}; do
+            echo "Processing $folder"
+            python ci-cd-checks/scripts/register-retrain-schedule.py \
+              --job-path "$folder" \
+              --source-repo "${{ github.server_url }}/${{ github.repository }}" \
+              --commit "${{ github.sha }}" \
+              --out "retrain-schedule-$(basename $folder).json"
+          done
+      - name: Upload schedule artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrain-schedules
+          pattern: retrain-schedule-*.json

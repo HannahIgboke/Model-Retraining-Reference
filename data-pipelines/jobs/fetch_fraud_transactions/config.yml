@@ -1,0 +1,42 @@
+# Data Ingestion Configuration
+# This config file tells the fetch_fraud_transactions pipeline
+# where to find source data and where to write it.
+
+source:
+  type: postgres
+  host: postgres
+  port: 5432
+  database: bekekudipay_db
+  table: transactions
+  conditions:
+    is_fraud: "IS NOT NULL"    # Only fetch labeled transactions
+
+destination:
+  type: s3
+  bucket: fraud-dataset
+  prefix: transactions
+  format: parquet
+
+schedule:
+  cron: "0 2 * * *"           # Daily at 02:00 UTC
+  timezone: "Africa/Lagos"
+
+retention:
+  max_months: 12               # Keep up to 12 months in the object store
+  compact_after_months: 6      # Compact files older than 6 months
+
+# Columns to include in the training dataset
+feature_columns:
+  - amount
+  - merchant_category
+  - customer_age
+  - customer_tenure_days
+  - transaction_hour
+  - is_weekend
+  - city
+  - distance_from_home
+  - previous_fraud_alerts
+  - account_verified
+
+label_column: is_fraud
+partition_column: week_of_year
