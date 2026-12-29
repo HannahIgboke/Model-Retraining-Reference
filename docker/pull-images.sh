@@ -29,4 +29,8 @@ for image in "${IMAGES[@]}"; do
     echo ""
 done
 
-echo "All images pulled successfully!"
+# Build custom images
+echo "Building custom MLflow image..."
+docker build -t mlflow-custom:latest -f Dockerfile.mlflow .
+
+echo "All images pulled and built successfully!"
