@@ -153,16 +153,24 @@ model-retraining-reference/
 ## Quick Start (GitHub Codespaces)
 
 1. Open this repo in GitHub Codespaces
-2. Start the environment:
+2. Pull the Docker images (one at a time to avoid rate limits):
    ```bash
    cd docker
+   bash pull-images.sh
+   ```
+3. Start the environment:
+   ```bash
    docker compose up -d
    ```
 3. Verify everything is running:
    ```bash
    docker compose ps
    ```
-4. Access the services:
+4. Verify everything is running:
+   ```bash
+   docker compose ps
+   ```
+5. Access the services:
    - MLflow UI: http://localhost:5000
    - Prefect UI: http://localhost:4200
    - Airflow UI: http://localhost:8080
@@ -196,6 +204,18 @@ python ci-cd-checks/scripts/register-retrain-schedule.py \
 ```bash
 python ci-cd-checks/checks/main.py --job-path model-jobs/jobs/fraud_detection
 ```
+
+## Security Note
+
+The docker-compose.yml file contains hardcoded credentials (postgres/postgres, minioadmin/minioadmin, etc.). This is intentional for this reference implementation. These are development-only credentials for a local environment that runs inside an isolated Codespaces container.
+
+**Do not use these credentials in a production environment.** In production, you would:
+- Use environment variables or Docker secrets for all credentials
+- Use strong, randomly generated passwords
+- Restrict network access to services
+- Use a secrets manager (Vault, AWS Secrets Manager, etc.)
+
+The companion article explains how to adapt these patterns to a production setup.
 
 ## Important Note About Repository Structure
 
