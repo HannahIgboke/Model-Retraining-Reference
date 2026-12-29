@@ -117,16 +117,21 @@ services:
     image: prefecthq/prefect:3.7.4-python3.11
     command: >
       bash -c "
-      prefect config set PREFECT_API_URL=http://localhost:4200/api &&
+      export PREFECT_SERVER_UI_API_URL=\"http://localhost:4200/api\" &&
+      if [ -n \"\$CODESPACE_NAME\" ]; then
+        export PREFECT_SERVER_UI_API_URL=\"https://\${CODESPACE_NAME}-4200.app.github.dev/api\";
+        echo \"Codespaces detected: setting UI_API_URL to \$PREFECT_SERVER_UI_API_URL\";
+      fi &&
       prefect work-pool create kubernetes-pool --type docker --set-default 2>/dev/null || true &&
       prefect server start --host 0.0.0.0
       "
     environment:
       PREFECT_UI_URL: http://localhost:4200
       PREFECT_API_URL: http://localhost:4200/api
-      PREFECT_SERVER_UI_API_URL: http://localhost:4200/api
+      # In Codespaces, $CODESPACE_NAME is auto-detected by the startup command
       PREFECT_SERVER_ANALYTICS_ENABLED: "false"
       PREFECT_SERVER_DATABASE_CONNECTION_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/prefect_db
+      CODESPACE_NAME: "${CODESPACE_NAME}"
     ports:
       - "4200:4200"
     depends_on:
