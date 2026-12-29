@@ -92,12 +92,11 @@ services:
       dockerfile: Dockerfile.mlflow
     image: mlflow-custom:latest
     command: >
-      mlflow server
+      server
       --host 0.0.0.0
       --port 5000
       --backend-store-uri postgresql://postgres:postgres@postgres:5432/mlflow_db
       --default-artifact-root s3://mlflow-artifacts/
-      --artifacts-destination s3://mlflow-artifacts/
     environment:
       MLFLOW_S3_ENDPOINT_URL: http://minio:9000
       AWS_ACCESS_KEY_ID: minioadmin
@@ -125,6 +124,8 @@ services:
     environment:
       PREFECT_UI_URL: http://localhost:4200
       PREFECT_API_URL: http://localhost:4200/api
+      PREFECT_SERVER_UI_API_URL: http://localhost:4200/api
+      PREFECT_SERVER_ANALYTICS_ENABLED: "false"
       PREFECT_SERVER_DATABASE_CONNECTION_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/prefect_db
     ports:
       - "4200:4200"

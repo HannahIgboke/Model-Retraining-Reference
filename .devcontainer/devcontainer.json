@@ -1,0 +1,41 @@
+{
+  "name": "Model-Retraining-Reference",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "workspaceFolder": "/workspaces/Model-Retraining-Reference",
+  "forwardPorts": [5000, 4200, 8080, 9000, 9001],
+  "portsAttributes": {
+    "5000": {
+      "label": "MLflow",
+      "onAutoForward": "notify"
+    },
+    "4200": {
+      "label": "Prefect",
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "Airflow",
+      "onAutoForward": "notify"
+    },
+    "9000": {
+      "label": "MinIO API",
+      "onAutoForward": "notify"
+    },
+    "9001": {
+      "label": "MinIO Console",
+      "onAutoForward": "notify"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-azuretools.vscode-docker",
+        "github.vscode-github-actions"
+      ]
+    }
+  },
+  "postCreateCommand": "cd docker && docker compose pull && docker compose build && docker compose up -d",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  }
+}

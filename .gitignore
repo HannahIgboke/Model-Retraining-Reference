@@ -23,6 +23,7 @@ docker-compose.yml.bak
 *.json
 !model-config.yml
 !config.yml
+!.devcontainer/devcontainer.json
 
 # Environment
 .env
