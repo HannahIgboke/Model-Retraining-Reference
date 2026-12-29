@@ -9,7 +9,7 @@ set -eu
 
 IMAGES=(
     "postgres:16-alpine"
-    "bitnami/minio:2024.12.18"
+    "elestio/minio:latest"
     "ghcr.io/mlflow/mlflow:v2.17.0"
     "prefecthq/prefect:3.7.4-python3.11"
     "apache/airflow:2.10.0-python3.11"
