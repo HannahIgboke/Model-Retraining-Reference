@@ -2,12 +2,14 @@
 # pull-images.sh
 # Pull Docker images one at a time with retries.
 # This is more reliable in Codespaces where Docker pull limits apply.
+# Note: minio/minio:latest requires Docker Hub login.
+#       Run 'docker login' first if you get pull access denied errors.
 
 set -eu
 
 IMAGES=(
     "postgres:16-alpine"
-    "quay.io/minio/minio:latest"
+    "minio/minio:latest"
     "ghcr.io/mlflow/mlflow:v2.17.0"
     "prefecthq/prefect:3.7.4-python3.11"
     "apache/airflow:2.10.0-python3.11"
