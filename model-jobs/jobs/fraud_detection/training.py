@@ -325,9 +325,9 @@ def train(
             mlflow.log_dict(importance_dict, "feature_importances.json")
 
         # Get the registered model version
-        model_version = client.get_latest_versions(model_name, stages=["None"])[0].version
-
-        # Set tags on the registered model
+        latest_versions = client.get_latest_versions(model_name, stages=["None"])
+        model_version_str = latest_versions[0].version if latest_versions else "1"
+        model_version = int(model_version_str)
         client.set_registered_model_tag(model_name, "team", team)
         client.set_registered_model_tag(model_name, "winner", best_model_name)
         client.set_registered_model_tag(model_name, "data_last_date", data_last_date)
@@ -338,7 +338,7 @@ def train(
 
         # Set tags on the model version
         client.set_model_version_tag(model_name, model_version, "winner", best_model_name)
-        client.set_model_version_tag(model_name, "model_type", best_model_name)
+        client.set_model_version_tag(model_name, model_version, "model_type", best_model_name)
         client.set_model_version_tag(model_name, "data_last_date", data_last_date)
 
         print(f"Registered model: {model_name} (version {model_version})")
@@ -374,3 +374,6 @@ def train(
 if __name__ == "__main__":
     results = train()
     print(json.dumps(results, indent=2, default=str))
+
+
+
