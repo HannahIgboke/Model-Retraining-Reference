@@ -334,7 +334,7 @@ def train(
 
         # Set the candidate alias
         candidate_alias = config.get("serving", {}).get("candidate_alias", "candidate")
-        client.set_registered_model_alias(model_name, candidate_alias, model_version)
+        client.set_registered_model_alias(model_name, candidate_alias, model_version_str)
 
         # Set tags on the model version
         client.set_model_version_tag(model_name, model_version, "winner", best_model_name)
