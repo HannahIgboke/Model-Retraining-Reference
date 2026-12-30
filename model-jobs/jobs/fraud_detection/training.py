@@ -337,9 +337,9 @@ def train(
         client.set_registered_model_alias(model_name, candidate_alias, model_version_str)
 
         # Set tags on the model version
-        client.set_model_version_tag(model_name, model_version, "winner", best_model_name)
-        client.set_model_version_tag(model_name, model_version, "model_type", best_model_name)
-        client.set_model_version_tag(model_name, "data_last_date", data_last_date)
+        client.set_model_version_tag(model_name, model_version_str, "winner", best_model_name)
+        client.set_model_version_tag(model_name, model_version_str, "model_type", best_model_name)
+        client.set_model_version_tag(model_name, model_version_str, "data_last_date", data_last_date)
 
         print(f"Registered model: {model_name} (version {model_version})")
         print(f"  Alias: {candidate_alias}")
