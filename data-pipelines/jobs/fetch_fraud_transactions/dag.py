@@ -18,6 +18,8 @@ from datetime import datetime, timedelta
 import os
 import sys
 
+import pandas as pd
+
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from airflow.operators.bash import BashOperator
