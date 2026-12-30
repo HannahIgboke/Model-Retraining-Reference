@@ -1,7 +1,7 @@
 """
 Airflow DAG: fetch_fraud_transactions
 
-This DAG runs daily and checks the BekeKudiPay PostgreSQL database for
+This DAG runs bi-weekly and checks the BekeKudiPay PostgreSQL database for
 newly labeled fraud transactions. It fetches any transactions that have
 been labeled since the last fetch and writes them to the S3 parquet store.
 
@@ -11,7 +11,7 @@ training or retraining. The separation ensures that:
 - Credentials for the database are scoped to this pipeline only
 - The retrain pipeline never needs direct database access
 
-Schedule: Daily at 02:00 UTC
+Schedule: Every two weeks on Monday at 02:00 UTC
 """
 
 from datetime import datetime, timedelta
@@ -22,12 +22,8 @@ import pandas as pd
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
-from airflow.operators.bash import BashOperator
 
-# Add this job to the Python path so we can import from sibling modules
-# Add the job directory to the Python path so we can import sibling modules.
-# In Airflow, the DAG file is at /opt/airflow/dags/fetch_fraud_transactions.py
-# and the job files are at /opt/airflow/dags/job_files/.
+# Add the job directory to the Python path
 JOB_DIR = os.path.dirname(os.path.abspath(__file__))
 JOB_FILES_DIR = os.path.join(JOB_DIR, "job_files")
 if JOB_DIR not in sys.path:
@@ -73,13 +69,11 @@ def fetch_and_store(**context):
     # 3. Determine the partition key and file name
     min_ts = df["timestamp"].min()
     max_ts = df["timestamp"].max()
-
-    week_info = pd.to_datetime(df["timestamp"].iloc[0])
-    week_num = week_info.isocalendar().week
-    year = week_info.year
-    month = week_info.month
-
-    key = f"{config['destination']['prefix']}/week_{week_num}_{year}_{month:02d}.parquet"
+    ts = pd.to_datetime(df["timestamp"].iloc[0])
+    week_num = ts.isocalendar().week
+    year = ts.year
+    month = ts.month
+    key = f"transactions/week_{week_num}_{year}_{month:02d}.parquet"
     print(f"Writing to: {key}")
 
     # 4. Write to the parquet store
@@ -101,23 +95,14 @@ with DAG(
     dag_id="fetch_fraud_transactions",
     default_args=default_args,
     description="Fetch newly labeled fraud transactions from BekeKudiPay DB to S3",
-    schedule_interval="0 2 * * *",          # Daily at 02:00 UTC
+    schedule_interval="0 2 * * 1",          # Every Monday at 02:00 UTC
     start_date=datetime(2026, 1, 1),
     catchup=False,
     tags=["bekekudipay", "data-ingestion"],
 ) as dag:
-
-    check_db_connection = BashOperator(
-        task_id="check_db_connection",
-        bash_command="python -c \"from database_client import DatabaseClient, load_config; import os; "
-                     "c = load_config(os.path.join(os.path.dirname('"{{ dag_run.conf.get('job_dir', '') }}"'), 'config.yml')); "
-                     "print('Config loaded successfully')\"",
-    )
 
     fetch_data = PythonOperator(
         task_id="fetch_and_store_transactions",
         python_callable=fetch_and_store,
         provide_context=True,
     )
-
-    check_db_connection >> fetch_data
