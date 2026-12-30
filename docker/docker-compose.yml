@@ -191,10 +191,9 @@ services:
     environment:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/airflow_db
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      PYTHONPATH: /opt/airflow/dags:/opt/airflow/dags/job_files
+      PYTHONPATH: /opt/airflow/dags
     volumes:
-      - ../data-pipelines/jobs/fetch_fraud_transactions/dag.py:/opt/airflow/dags/fetch_fraud_transactions.py
-      - ../data-pipelines/jobs/fetch_fraud_transactions:/opt/airflow/dags/job_files
+      - ../data-pipelines/jobs/fetch_fraud_transactions:/opt/airflow/dags/fetch_fraud_transactions
     depends_on:
       airflow-init:
         condition: service_completed_successfully
@@ -209,10 +208,9 @@ services:
     environment:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/airflow_db
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
-      PYTHONPATH: /opt/airflow/dags:/opt/airflow/dags/job_files
+      PYTHONPATH: /opt/airflow/dags
     volumes:
-      - ../data-pipelines/jobs/fetch_fraud_transactions/dag.py:/opt/airflow/dags/fetch_fraud_transactions.py
-      - ../data-pipelines/jobs/fetch_fraud_transactions:/opt/airflow/dags/job_files
+      - ../data-pipelines/jobs/fetch_fraud_transactions:/opt/airflow/dags/fetch_fraud_transactions
     depends_on:
       airflow-init:
         condition: service_completed_successfully
