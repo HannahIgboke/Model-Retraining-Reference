@@ -95,8 +95,9 @@ def build_preprocessor(config: dict) -> ColumnTransformer:
 def train_xgboost(X_train, y_train, X_val, y_val, params: dict) -> xgb.XGBClassifier:
     """Train an XGBoost classifier with early stopping."""
     model_params = params.copy()
-    # Remove early_stopping_rounds from constructor and use fit parameter
-    early_stopping = model_params.pop("early_stopping_rounds", 20)
+    # Keep early_stopping_rounds in model params for newer XGBoost versions
+    # where it's passed to the constructor, not fit()
+    early_stopping = model_params.get("early_stopping_rounds", 20)
 
     model = xgb.XGBClassifier(
         **model_params,
@@ -107,7 +108,6 @@ def train_xgboost(X_train, y_train, X_val, y_val, params: dict) -> xgb.XGBClassi
     model.fit(
         X_train, y_train,
         eval_set=[(X_val, y_val)],
-        early_stopping_rounds=early_stopping,
         verbose=False,
     )
 
