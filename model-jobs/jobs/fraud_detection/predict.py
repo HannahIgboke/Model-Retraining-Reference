@@ -15,7 +15,7 @@ import numpy as np
 import mlflow
 from mlflow import MlflowClient
 
-from features import engineer_features
+from features import engineer_features, get_feature_columns, get_categorical_columns
 
 
 def load_model(
@@ -66,6 +66,9 @@ def predict(
     Returns:
         List of prediction results with fraud probability and binary prediction.
     """
+    if not instances:
+        return []
+
     model = load_model(model_name, alias)
 
     # Convert to DataFrame
@@ -74,16 +77,10 @@ def predict(
     # Engineer features
     df_features = engineer_features(df)
 
-    # Drop columns the model doesn't expect
-    expected_cols = [
-        "log_amount", "is_night", "is_business_hours",
-        "tenure_years", "is_new_customer", "is_established",
-        "has_fraud_history", "high_risk_distance", "city_risk",
-        "customer_age", "customer_tenure_days", "transaction_hour",
-        "is_weekend", "distance_from_home", "previous_fraud_alerts",
-        "account_verified",
-        "merchant_category", "amount_bin", "age_group",
-    ]
+    # Keep only the columns the model expects. These come from features.py,
+    # the single source of truth for the feature set, so training and serving
+    # never drift apart.
+    expected_cols = get_feature_columns() + get_categorical_columns()
     available_cols = [c for c in expected_cols if c in df_features.columns]
     X = df_features[available_cols]
 

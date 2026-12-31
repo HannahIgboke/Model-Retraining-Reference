@@ -4,7 +4,7 @@ This repository accompanies the article **"Building a Production-Grade Model Ret
 
 ## The Scenario: BekeKudiPay Fraud Detection
 
-**BekeKudiPay** ("Pocket Money Pay") is a fictional payment processing company serving merchants across West Africa. They process millions of transactions daily, and their fraud detection model needs weekly retraining to keep up with evolving fraud tactics.
+**BekeKudiPay** ("Pocket Money Pay") is a fictional payment processing company serving merchants across West Africa. They process millions of transactions daily, and their fraud detection model needs regular retraining to keep up with evolving fraud tactics.
 
 This repository shows how to build a production-grade retraining pipeline that:
 1. **Decouples data collection from model retraining** (Airflow ingests data, Prefect retrains)
@@ -18,7 +18,7 @@ The system has four main flows that connect end to end. Each flow is described i
 
 ---
 
-### Flow 1: Data Ingestion (Runs Daily)
+### Flow 1: Data Ingestion (Runs Weekly)
 
 New transactions are labeled in the database after investigations are completed. Airflow picks them up and stores them in the parquet store.
 
@@ -29,7 +29,7 @@ flowchart LR
     S3[("MinIO / S3\nParquet Store")]
     Label["Labeled Transactions\n(is_fraud = True/False)"]
 
-    DB -->|"Daily at 02:00 UTC"| DAG
+    DB -->|"Weekly, Sunday 02:00"| DAG
     DAG -->|"Read new labeled rows"| DB
     DAG -->|"Write parquet files"| S3
     S3 -->|"Partitioned by week"| Label
@@ -48,6 +48,7 @@ flowchart LR
     Merge["Merge to main"]
     Submit["Submit to\nPrefect"]
     Schedule["Register Retrain\nSchedule"]
+    Retrain["Retrain Deployment\n(cron on Prefect)"]
 
     PR --> Checks
     Checks -->|"All pass"| Merge
@@ -77,23 +78,24 @@ flowchart LR
 
 ---
 
-### Flow 4: Weekly Retrain (Runs Every Monday)
+### Flow 4: Retrain (Fires Monday, Retrains Every Other Week)
 
-The Prefect cron fires. It checks for new data, trains if needed, and notifies the model owner for review.
+The Prefect cron fires every Monday. It only retrains once two complete new weeks of data have landed, so a real retrain happens every other Monday. When it does, it notifies the model owner for review.
 
 ```mermaid
 flowchart LR
-    Cron["Cron: Monday 06:00"]
+    Cron["Cron: Monday 06:00\n(Africa/Lagos)"]
     Check["Check for\nNew Data"]
-    Skip["Skip: No new data"]
+    Skip["Skip: not enough\nnew data"]
     Train["Retrain Model"]
     Notify["Notify Owner\nCandidate ready"]
     Review["Model Owner\nReviews in MLflow"]
     Champion["Promote to\nChampion"]
+    Serve[("Serving\nreads champion")]
 
     Cron --> Check
-    Check -->|"No new data"| Skip
-    Check -->|"New data found"| Train
+    Check -->|"< 2 new weeks"| Skip
+    Check -->|"2+ new weeks"| Train
     Train --> Notify
     Notify --> Review
     Review -->|"If satisfied"| Champion
@@ -106,10 +108,10 @@ flowchart LR
 
 Reading the four flows together gives the full picture:
 
-1. **Data flows in daily** (Flow 1)
+1. **Data flows in weekly** (Flow 1)
 2. **Code flows through CI/CD** when a team makes changes (Flow 2)
 3. **A model is trained** after every merge (Flow 3)
-4. **A retrain runs weekly** to keep the model current (Flow 4)
+4. **A retrain runs every other week** to keep the model current (Flow 4)
 
 The data pipeline (Flow 1) and the retrain pipeline (Flow 4) never talk to each other directly. They both communicate through the S3 parquet store. This decoupling means:
 - If the database is down, the retrain still works (it just sees no new data)
@@ -131,12 +133,13 @@ model-retraining-reference/
 │   └── jobs/fetch_fraud_transactions/
 ├── model-jobs/               # Model code repository
 │   └── jobs/fraud_detection/ # The fraud detection model
+│       ├── README.md         # Model card / how to run this job
 │       ├── model-config.yml  # Single source of truth
 │       ├── main.py           # Entry point (train/predict/retrain)
 │       ├── training.py       # XGBoost + Logistic Regression training
 │       ├── predict.py        # Prediction/serving
 │       └── retrain/          # Retraining package
-│           ├── run.py        # Weekly retrain orchestration
+│           ├── run.py        # Retrain orchestration
 │           ├── config.py     # Retrain configuration
 │           ├── gates.py      # New-data + performance gates
 │           └── notification_config.ini
@@ -161,10 +164,6 @@ model-retraining-reference/
 3. Start the environment:
    ```bash
    docker compose up -d
-   ```
-3. Verify everything is running:
-   ```bash
-   docker compose ps
    ```
 4. Verify everything is running:
    ```bash

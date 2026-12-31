@@ -95,13 +95,16 @@ retraining:
   # the retraining code actually exists and works before this claim
   # is accepted.
   enabled: true
-  schedule: "0 6 * * 1"                  # Every Monday at 06:00 UTC
+  schedule: "0 6 * * 1"                  # Prefect fires every Monday at 06:00 (see timezone)
   timezone: "Africa/Lagos"
 
   # --- Data Policy ---
   backfill_start_date: "2026-07-01"      # Start of the 6-month dataset
-  min_new_weeks: 1                        # Only retrain if at least 1 new week of data
-  require_complete_weeks: true           # Dont train on partial weeks
+  # The cron fires every Monday, but a retrain only runs once two complete
+  # new weeks of data have landed. With weekly ingestion that means a real
+  # retrain happens every other Monday: the schedule triggers, the gate decides.
+  min_new_weeks: 2                        # Need 2 new weeks of data before retraining
+  require_complete_weeks: true           # Don't train on partial weeks
 
   # --- Performance Gates ---
   min_avg_precision: 0.30                # Candidate must exceed this average precision

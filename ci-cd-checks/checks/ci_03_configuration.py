@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from config import REQUIRED_CONFIG_KEYS, BANNED_CONFIG_KEY_FRAGMENTS, TEAMS_FILE_URL, NOT_ALLOWED_AS_TEAM
+from config import REQUIRED_CONFIG_KEYS, BANNED_CONFIG_KEY_FRAGMENTS, NOT_ALLOWED_AS_TEAM
 
 
 def run(job_path: Path, result):

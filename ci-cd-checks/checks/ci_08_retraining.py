@@ -119,23 +119,28 @@ def run(job_path: Path, result):
         result.pass_("CI-08:implementation-parses", "All retrain files parse cleanly.")
 
     # ---------------------------------------------------------------
-    # Check 5: implementation-wired - retrain code is imported somewhere
+    # Check 5: implementation-wired - a job module OUTSIDE the retrain
+    # package must actually import the retrain code. We exclude the retrain
+    # files themselves; otherwise the check would pass just because those
+    # files contain the word "retrain", proving nothing about wiring.
     # ---------------------------------------------------------------
-    # Scan all .py files in the job folder for imports of the retrain module
-    job_py_files = list(job_path.rglob("*.py"))
+    retrain_paths = set(retrain_files)
+    job_py_files = [f for f in job_path.rglob("*.py") if f not in retrain_paths]
+    import_pattern = re.compile(r"(?:from|import)\s+retrain\b")
     imported = False
     for py_file in job_py_files:
-        if "retrain" in py_file.read_text(encoding="utf-8"):
+        source = py_file.read_text(encoding="utf-8")
+        if import_pattern.search(source) or "run_retrain" in source:
             imported = True
             break
 
     if imported:
-        result.pass_("CI-08:implementation-wired", "Retrain code is imported by the job.")
+        result.pass_("CI-08:implementation-wired", "main.py imports the retrain code.")
     else:
         result.fail(
             "CI-08:implementation-wired",
             "No job module imports the retrain code. The retrain implementation "
-            "exists but is not wired into the training pipeline.",
+            "exists but is not wired into main.py.",
         )
 
     # ---------------------------------------------------------------

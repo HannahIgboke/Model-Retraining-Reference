@@ -74,8 +74,9 @@ PostgreSQL serves multiple purposes:
 Airflow runs the data ingestion DAG that fetches new labeled transactions
 from the source database and writes them to the S3 parquet store.
 
-The DAG (`fetch_fraud_transactions`) runs daily at 02:00 UTC and is
-responsible for keeping the dataset store up to date. It needs credentials
+The DAG (`fetch_fraud_transactions`) runs weekly on Sunday at 02:00
+(Africa/Lagos) and is responsible for keeping the dataset store up to date.
+It needs credentials
 to read from the source database but those are scoped to this pipeline only.
 
 ## 6. Kubernetes Runner Pool (Production)

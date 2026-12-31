@@ -51,22 +51,5 @@ SIZE_CHECK_SKIP_EXTENSIONS = {".py", ".md", ".yml", ".yaml", ".txt"}
 # Data file extensions that should live in the dataset store, not in git
 DATA_FILE_EXTENSIONS = {".csv", ".parquet", ".pkl", ".joblib", ".h5", ".npy"}
 
-# Team groups file URL (fetched from ml-platform repo)
-TEAMS_FILE_URL = (
-    "https://api.github.com/repos/mlops/ml-platform/contents/ml-platform/docs/team-groups.yaml"
-)
-
 # Team values that are NOT valid model-owning teams
 NOT_ALLOWED_AS_TEAM = {"mlops-admins", "platform"}
-
-# Retraining check constants
-RETRAIN_REQUIRED_CHECKS = {
-    "mode-dispatch",
-    "implementation-present",
-    "package-marker",
-    "implementation-parses",
-    "implementation-wired",
-    "data-fetch",
-    "no-hardcoded-secrets",
-    "schedule-format",
-}

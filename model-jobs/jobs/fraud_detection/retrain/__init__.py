@@ -1,1 +1,1 @@
-# Retrain package - weekly fraud detection model retraining
+# Retrain package - fraud detection model retraining

@@ -1,13 +1,15 @@
 """
 Retrain orchestration for BekeKudiPay fraud detection.
 
-This is the weekly retrain pipeline. When the Prefect cron fires (every
-Monday at 06:00 UTC), this module:
+This is the retrain pipeline. The Prefect cron fires every Monday at 06:00
+(Africa/Lagos), but a retrain only runs once two complete new weeks of data
+have landed, so in practice a real retrain happens every other Monday. When
+it runs, this module:
 
 1. Checks the S3 dataset store for new data since the champion was trained
-2. If no new data: exits cleanly (this is expected and normal)
-3. If new data: loads the full dataset, trains models, registers the best
-   as candidate in MLflow, and notifies the model owner
+2. If not enough new data: exits cleanly (this is expected and normal)
+3. If enough new data: loads the full dataset, trains models, registers the
+   best as candidate in MLflow, and notifies the model owner
 
 Key principle: The retrain NEVER auto-promotes to champion. The model owner
 reviews the candidate and manually promotes it if satisfied.
@@ -15,6 +17,7 @@ reviews the candidate and manually promotes it if satisfied.
 
 from __future__ import annotations
 
+import configparser
 import json
 import os
 import sys
@@ -61,27 +64,63 @@ def _get_champion_metrics(
     """Get the current champion's metrics for comparison."""
     try:
         mv = client.get_model_version_by_alias(model_name, alias)
-        run_id = mv.run_id
-        run = client.get_run(run_id)
+        run = client.get_run(mv.run_id)
         metrics = run.data.metrics
+        # Metrics are logged per algorithm (xgboost_* and lr_*). Read the
+        # metrics for whichever model actually won and became champion, so the
+        # degradation gate compares the candidate against the right baseline.
+        winner = (mv.tags or {}).get("winner", "xgboost")
+        prefix = "lr" if winner == "logistic_regression" else "xgboost"
         return {
-            "average_precision": metrics.get("xgboost_average_precision", 0),
-            "roc_auc": metrics.get("xgboost_roc_auc", 0),
+            "average_precision": metrics.get(f"{prefix}_average_precision", 0),
+            "roc_auc": metrics.get(f"{prefix}_roc_auc", 0),
         }
     except Exception:
         return None
 
 
+def _load_notification_targets() -> tuple:
+    """Read notification routing from notification_config.ini.
+
+    Returns the configured email recipients and whether a webhook is enabled.
+    In production these would drive a real email/Slack/Teams send; here we
+    only display them alongside the printed notification.
+    """
+    ini_path = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "notification_config.ini"
+    )
+    parser = configparser.ConfigParser()
+    if not parser.read(ini_path):
+        return "", False
+    recipients = parser.get("email", "recipients", fallback="")
+    webhook_enabled = parser.getboolean(
+        "notification", "webhook_enabled", fallback=False
+    )
+    return recipients, webhook_enabled
+
+
 def _send_notification(result: dict, cfg) -> None:
-    """Send a notification to the model owner.
+    """Notify the model owner about the retrain outcome.
 
     In this reference implementation, we just print the notification.
     In production, this would send an email, Slack message, or Teams
     webhook with the retrain results and a link to the MLflow candidate.
 
-    The notification config lives in notification_config.ini.
+    Routing (recipients, webhook) lives in notification_config.ini, and the
+    notify_on switches in model-config.yml decide which outcomes notify.
     """
     status = result.get("status", "unknown")
+
+    # Honor the notify_on_* switches from model-config.yml.
+    should_notify = {
+        "completed": cfg.notify_on_success,
+        "skipped": cfg.notify_on_skip,
+        "failed": cfg.notify_on_failure,
+    }.get(status, True)
+    if not should_notify:
+        return
+
+    recipients, webhook_enabled = _load_notification_targets()
 
     print()
     print("=" * 60)
@@ -89,6 +128,10 @@ def _send_notification(result: dict, cfg) -> None:
     print("=" * 60)
     print(f"  Status: {status}")
     print(f"  Time: {datetime.now().isoformat()}")
+    if recipients:
+        print(f"  Recipients: {recipients}")
+    if webhook_enabled:
+        print("  Webhook: enabled")
 
     if status == "completed":
         print(f"  Winner: {result.get('winner', 'N/A')}")

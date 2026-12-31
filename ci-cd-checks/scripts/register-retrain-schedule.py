@@ -37,7 +37,7 @@ import yaml
 
 
 DEFAULT_CRON = "0 6 * * 1"   # Monday 06:00
-DEFAULT_TZ = "UTC"
+DEFAULT_TZ = "Africa/Lagos"
 WORK_POOL = "process-pool"
 RUNNER_ENTRYPOINT = "runner.py:dynamic_runner"
 

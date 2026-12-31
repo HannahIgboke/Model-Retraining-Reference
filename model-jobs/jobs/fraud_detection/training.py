@@ -95,13 +95,10 @@ def build_preprocessor(config: dict) -> ColumnTransformer:
 def train_xgboost(X_train, y_train, X_val, y_val, params: dict) -> xgb.XGBClassifier:
     """Train an XGBoost classifier with early stopping."""
     model_params = params.copy()
-    # Keep early_stopping_rounds in model params for newer XGBoost versions
-    # where it's passed to the constructor, not fit()
-    early_stopping = model_params.get("early_stopping_rounds", 20)
-
+    # In XGBoost 2.x, early_stopping_rounds is a constructor argument (kept in
+    # model_params) and the eval_set is passed to fit().
     model = xgb.XGBClassifier(
         **model_params,
-        use_label_encoder=False,
         verbosity=0,
     )
 
@@ -135,7 +132,7 @@ def evaluate_model(model, X_val, y_val) -> Dict:
     metrics = {
         "average_precision": round(avg_precision, 4),
         "roc_auc": round(roc_auc, 4),
-        "n_train": len(y_val),  # actually validation set size
+        "n_val": len(y_val),
         "n_fraud_val": int(y_val.sum()),
     }
 
@@ -308,7 +305,7 @@ def train(
         # Log the model
         model_name = config.get("model_name", "fraud_detection")
 
-        mlflow.sklearn.log_model(
+        model_info = mlflow.sklearn.log_model(
             sk_model=model_pipeline,
             artifact_path="model",
             registered_model_name=model_name,
@@ -324,9 +321,10 @@ def train(
             importance_dict = dict(zip(feature_names, importances))
             mlflow.log_dict(importance_dict, "feature_importances.json")
 
-        # Get the registered model version
-        latest_versions = client.get_latest_versions(model_name, stages=["None"])
-        model_version_str = latest_versions[0].version if latest_versions else "1"
+        # Get the registered model version from the log_model result. This
+        # avoids the deprecated stages-based get_latest_versions API, which
+        # sits awkwardly next to the alias-based workflow this repo teaches.
+        model_version_str = str(model_info.registered_model_version)
         model_version = int(model_version_str)
         client.set_registered_model_tag(model_name, "team", team)
         client.set_registered_model_tag(model_name, "winner", best_model_name)

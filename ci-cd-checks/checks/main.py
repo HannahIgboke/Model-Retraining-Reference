@@ -34,21 +34,22 @@ def run_all_checks(job_path: Path) -> int:
     print("=" * 70)
     print()
 
-    # Run each category in sequence
-    checks = [
-        ("CI-01", "Minimum Requirements"),
-        ("CI-02", "Dependency Integrity"),
-        ("CI-03", "Configuration Validation"),
-        ("CI-04", "Secrets & Security"),
-        ("CI-05", "Training Correctness"),
-        ("CI-06", "Serving Contract"),
-        ("CI-07", "Execution Alignment"),
-        ("CI-08", "Retraining Readiness"),
+    # Run each check module in order. The module file names double as the
+    # ordered list, so the orchestrator stays in lockstep with CI-01..CI-08.
+    check_modules = [
+        "ci_01_requirements",
+        "ci_02_dependency_integrity",
+        "ci_03_configuration",
+        "ci_04_secrets",
+        "ci_05_training",
+        "ci_06_serving",
+        "ci_07_execution_alignment",
+        "ci_08_retraining",
     ]
 
-    for module_name, check_name in checks:
+    for module_name in check_modules:
         try:
-            module = __import__(f"ci_{module_name.lower().replace('-', '_')}", fromlist=["run"])
+            module = __import__(module_name, fromlist=["run"])
             module.run(job_path, result)
         except Exception as e:
             print(f"  ERROR running {module_name}: {e}")

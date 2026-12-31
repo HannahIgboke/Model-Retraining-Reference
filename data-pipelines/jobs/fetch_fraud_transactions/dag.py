@@ -1,7 +1,7 @@
 """
 Airflow DAG: fetch_fraud_transactions
 
-This DAG runs bi-weekly and checks the BekeKudiPay PostgreSQL database for
+This DAG runs weekly and checks the BekeKudiPay PostgreSQL database for
 newly labeled fraud transactions. It fetches any transactions that have
 been labeled since the last fetch and writes them to the S3 parquet store.
 
@@ -11,14 +11,15 @@ training or retraining. The separation ensures that:
 - Credentials for the database are scoped to this pipeline only
 - The retrain pipeline never needs direct database access
 
-Schedule: Every two weeks on Monday at 02:00 UTC
+Schedule: Every Sunday at 02:00 (Africa/Lagos)
 """
 
-from datetime import datetime, timedelta
+from datetime import timedelta
 import os
 import sys
 
 import pandas as pd
+import pendulum
 
 from airflow import DAG
 from airflow.operators.python import PythonOperator
@@ -95,8 +96,8 @@ with DAG(
     dag_id="fetch_fraud_transactions",
     default_args=default_args,
     description="Fetch newly labeled fraud transactions from BekeKudiPay DB to S3",
-    schedule_interval="0 2 * * 1",          # Every Monday at 02:00 UTC
-    start_date=datetime(2026, 1, 1),
+    schedule_interval="0 2 * * 0",          # Every Sunday at 02:00 (Africa/Lagos)
+    start_date=pendulum.datetime(2026, 1, 1, tz="Africa/Lagos"),
     catchup=False,
     tags=["bekekudipay", "data-ingestion"],
 ) as dag:

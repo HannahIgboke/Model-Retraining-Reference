@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'jobs/**'
+      # Mono-repo reference layout. In a split per-team repo, jobs live at the
+      # root and this becomes 'jobs/**'.
+      - 'model-jobs/jobs/**'
 
 jobs:
   submit-to-prefect:
@@ -22,7 +24,7 @@ jobs:
       - name: Detect changed job folders
         id: changed
         run: |
-          CHANGED=$(git diff --name-only HEAD~1 | grep '^jobs/' | cut -d/ -f1-2 | sort -u | tr '\n' ' ')
+          CHANGED=$(git diff --name-only HEAD~1 | grep '^model-jobs/jobs/' | cut -d/ -f1-3 | sort -u | tr '\n' ' ')
           echo "folders=$CHANGED" >> $GITHUB_OUTPUT
       - name: Submit jobs to Prefect
         run: |
@@ -62,7 +64,7 @@ jobs:
       - name: Detect changed job folders
         id: changed
         run: |
-          CHANGED=$(git diff --name-only HEAD~1 | grep '^jobs/' | cut -d/ -f1-2 | sort -u | tr '\n' ' ')
+          CHANGED=$(git diff --name-only HEAD~1 | grep '^model-jobs/jobs/' | cut -d/ -f1-3 | sort -u | tr '\n' ' ')
           echo "folders=$CHANGED" >> $GITHUB_OUTPUT
       - name: Register retrain schedules
         run: |
